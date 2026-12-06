@@ -76,6 +76,8 @@ xLeaptic 是 Leaptic 戒指的非官方 Android 客户端。它通过低功耗�
 
 快捷键保存在 Windows 的 `%LOCALAPPDATA%\xLeaptic\Windows\shortcuts.txt` 或 macOS 的 `~/Library/Application Support/xLeaptic/shortcuts.txt`。手机转发以明文传输配对码和手势，只适合可信局域网。每次开始接收会生成新码。连接失败时请确认手机和电脑在同一网络，并允许桌面客户端在本地网络接收 TCP 48190 连接。
 
+桌面客户端启动后会显示托盘图标（macOS 在菜单栏右侧）。关闭主窗口只会隐藏界面，手势接收和快捷键继续运行。单击图标可恢复窗口；右键图标并选择「退出 xLeaptic」才会结束程序。退出前会停止手势接收、断开戒指，并完成 Windows 输入连接恢复。
+
 ## 构建
 
 ### Android
