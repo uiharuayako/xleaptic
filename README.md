@@ -78,7 +78,7 @@ xLeaptic 是 Leaptic 戒指的非官方 Android 客户端。它通过低功耗�
 
 桌面客户端启动后会显示托盘图标（macOS 在菜单栏右侧）。关闭主窗口只会隐藏界面，手势接收和快捷键继续运行。单击图标可恢复窗口；右键图标并选择「退出 xLeaptic」才会结束程序。退出前会停止手势接收、断开戒指，并完成 Windows 输入连接恢复。
 
-Windows 可运行 `xleaptic.exe --start-hidden`，让程序启动时直接驻留托盘而不显示主窗口；不带这个参数启动仍会显示主窗口。
+Windows 可运行 `xleaptic.exe --start-hidden`，让程序启动时直接驻留托盘而不显示主窗口；不带这个参数启动仍会显示主窗口。需要登录 Windows 后自动驻留时，可按 `Win+R`，输入 `shell:startup`，在打开的启动文件夹中创建目标为 `"C:\Path\To\xleaptic.exe" --start-hidden` 的快捷方式。
 
 ## 构建
 
