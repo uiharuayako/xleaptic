@@ -433,6 +433,7 @@ const DEVICE_FIELD: (&str, &str, &str) = (
 #[component]
 pub fn App() -> impl IntoElement {
     let ui = Ui::new();
+    let start_hidden = std::env::args_os().any(|arg| arg == "--start-hidden");
     set_interval(Duration::from_millis(75), move || ui.poll());
     set_quit_mode(QuitMode::Explicit);
     set_tray(
@@ -454,7 +455,11 @@ pub fn App() -> impl IntoElement {
         .attributes(attributes)
         .on_close_press(move |_| ui.hide())
         .content(move || {
-            ui.window.set(Some(current_window()));
+            let window = current_window();
+            if start_hidden {
+                window.hide();
+            }
+            ui.window.set(Some(window));
             scroll().flex_1().bg(rgb(PAPER)).child(
                 view()
                     .p_6()
