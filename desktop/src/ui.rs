@@ -4,8 +4,15 @@ use std::{cell::RefCell, path::PathBuf, time::Duration};
 use crate::windows_handoff::{self, Action as WindowsAction};
 use nsh_base::button;
 use nsh_core::{
-    desktop::window::WindowAttributes,
-    element::{Input, View, desktop::window, input},
+    desktop::{QuitMode, window::WindowAttributes},
+    element::{
+        Input, View,
+        desktop::{
+            MenuItem, WindowRef, current_window, quit as quit_app, set_quit_mode, set_tray, tray,
+            window,
+        },
+        input,
+    },
     prelude::*,
 };
 
@@ -73,7 +80,7 @@ struct Ui {
     bindings: Signal<Bindings>,
     config_status: Signal<String>,
     config_error: Signal<bool>,
-    open: Signal<bool>,
+    window: Signal<Option<WindowRef>>,
     closing: Signal<bool>,
 }
 
@@ -117,7 +124,7 @@ impl Ui {
             bindings: signal(bindings),
             config_error: signal(!error.is_empty()),
             config_status: signal(error),
-            open: signal(true),
+            window: signal(None),
             closing: signal(false),
         }
     }
@@ -231,11 +238,32 @@ impl Ui {
         });
     }
 
-    fn close(self) {
+    fn show(self) {
+        if !self.closing.get_untracked() {
+            if let Some(window) = self.window.get_untracked() {
+                window.show();
+                window.focus();
+            }
+        }
+    }
+
+    fn hide(self) {
+        if !self.closing.get_untracked() {
+            if let Some(window) = self.window.get_untracked() {
+                window.hide();
+            }
+        }
+    }
+
+    fn request_quit(self) {
+        if self.closing.get_untracked() {
+            return;
+        }
+        self.hide();
+        self.closing.set(true);
         if self.activity.get_untracked() == Activity::Idle {
-            self.open.set(false);
+            quit_app();
         } else {
-            self.closing.set(true);
             self.stop(false);
         }
     }
@@ -329,6 +357,7 @@ impl Ui {
 
     fn finish(self, result: Result<(), String>) {
         shutdown();
+        let quitting = self.closing.get_untracked();
         let before = self.activity.get_untracked();
         self.activity.set(Activity::Idle);
         self.ready.set(None);
@@ -337,6 +366,9 @@ impl Ui {
         match result {
             Err(message) => {
                 self.closing.set(false);
+                if quitting {
+                    self.show();
+                }
                 self.status.set("手势输入已停止".into());
                 self.detail.set(message);
             }
@@ -356,8 +388,8 @@ impl Ui {
                     };
                     self.status.set(status.into());
                 }
-                if self.closing.get_untracked() {
-                    self.open.set(false);
+                if quitting {
+                    quit_app();
                 }
             }
         }
@@ -401,7 +433,19 @@ const DEVICE_FIELD: (&str, &str, &str) = (
 #[component]
 pub fn App() -> impl IntoElement {
     let ui = Ui::new();
+    let start_hidden = std::env::args_os().any(|arg| arg == "--start-hidden");
     set_interval(Duration::from_millis(75), move || ui.poll());
+    set_quit_mode(QuitMode::Explicit);
+    set_tray(
+        tray()
+            .tooltip("xLeaptic · 关闭窗口后继续在后台运行")
+            .menu([
+                MenuItem::new("显示 xLeaptic").on_select(move || ui.show()),
+                MenuItem::separator(),
+                MenuItem::new("退出 xLeaptic").on_select(move || ui.request_quit()),
+            ])
+            .on_click(move |_| ui.show()),
+    );
     let mut attributes = WindowAttributes::default();
     attributes.close_on_press = Some(false);
     attributes.min_size = Some(Some(size(px(760.0), px(540.0))));
@@ -409,9 +453,13 @@ pub fn App() -> impl IntoElement {
         .id("main")
         .title("xLeaptic")
         .attributes(attributes)
-        .open(move || ui.open.get())
-        .on_close_press(move |_| ui.close())
+        .on_close_press(move |_| ui.hide())
         .content(move || {
+            let window = current_window();
+            if start_hidden {
+                window.hide();
+            }
+            ui.window.set(Some(window));
             scroll().flex_1().bg(rgb(PAPER)).child(
                 view()
                     .p_6()
